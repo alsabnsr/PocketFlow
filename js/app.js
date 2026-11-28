@@ -19,6 +19,16 @@ const totalBalanceElement = document.getElementById("totalBalance");
 const savingsBalanceElement = document.getElementById("savingsBalance");
 const spendingBalanceElement = document.getElementById("spendingBalance");
 
+const recentTransactionsElement = document.getElementById("recentTransactions");
+
+const monthlyIncomeElement = document.getElementById("monthlyIncome");
+const monthlyExpensesElement = document.getElementById("monthlyExpenses");
+
+const monthlyIncomeCardElement = document.getElementById("monthlyIncomeCard");
+const monthlyExpensesCardElement = document.getElementById(
+  "monthlyExpensesCard",
+);
+
 // ==========================================
 // 2. INITIAL DATA
 // ==========================================
@@ -37,7 +47,12 @@ let transactions = [];
 // ==========================================
 
 function saveTransactions() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+  } catch (error) {
+    console.error("Failed to save transactions:", error);
+    alert("Unable to save transactions to browser storage.");
+  }
 }
 
 function loadTransactions() {
@@ -53,13 +68,37 @@ function loadTransactions() {
 
     transactions = Array.isArray(parsedTransactions) ? parsedTransactions : [];
   } catch (error) {
-    console.error("Gagal membaca data transaksi:", error);
+    console.error("Failed to load transactions:", error);
     transactions = [];
   }
 }
 
 // ==========================================
-// 4. MODAL
+// 4. DATE HELPER
+// ==========================================
+
+function getTodayDate() {
+  const today = new Date();
+
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function formatTransactionDate(date) {
+  const transactionDate = new Date(date + "T00:00:00");
+
+  return transactionDate.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+// ==========================================
+// 5. MODAL
 // ==========================================
 
 function openTransactionModal() {
@@ -87,7 +126,7 @@ document.addEventListener("keydown", function (event) {
 });
 
 // ==========================================
-// 5. TRANSACTION CATEGORIES
+// 6. TRANSACTION CATEGORIES
 // ==========================================
 
 const categories = {
@@ -120,6 +159,7 @@ function updateCategory(type) {
   if (categories[type]) {
     categories[type].forEach(function (item) {
       const option = document.createElement("option");
+
       option.value = item.toLowerCase();
       option.textContent = item;
 
@@ -129,7 +169,7 @@ function updateCategory(type) {
 }
 
 // ==========================================
-// 6. DYNAMIC WALLET FIELDS
+// 7. DYNAMIC WALLET FIELDS
 // ==========================================
 
 function updateWalletFields(type) {
@@ -182,7 +222,7 @@ transactionType.addEventListener("change", function () {
 });
 
 // ==========================================
-// 7. FORM RESET
+// 8. FORM RESET
 // ==========================================
 
 function resetTransactionForm() {
@@ -194,11 +234,11 @@ function resetTransactionForm() {
 
   walletFields.innerHTML = "";
 
-  transactionDate.value = new Date().toISOString().split("T")[0];
+  transactionDate.value = getTodayDate();
 }
 
 // ==========================================
-// 8. TRANSACTION VALIDATION
+// 9. TRANSACTION VALIDATION
 // ==========================================
 
 function validateTransaction(type, amount, wallet, fromWallet, toWallet) {
@@ -218,14 +258,17 @@ function validateTransaction(type, amount, wallet, fromWallet, toWallet) {
       return false;
     }
 
-    if (!wallet) {
-      alert("Please select a wallet.");
+    if (!["savings", "spending"].includes(wallet)) {
+      alert("Please select a valid wallet.");
       return false;
     }
   }
 
   if (type === "transfer") {
-    if (!fromWallet || !toWallet) {
+    if (
+      !["savings", "spending"].includes(fromWallet) ||
+      !["savings", "spending"].includes(toWallet)
+    ) {
       alert("Please select both wallets.");
       return false;
     }
@@ -240,7 +283,7 @@ function validateTransaction(type, amount, wallet, fromWallet, toWallet) {
 }
 
 // ==========================================
-// 9. WALLET BALANCE CALCULATION
+// 10. WALLET BALANCE CALCULATION
 // ==========================================
 
 function calculateWalletBalances() {
@@ -268,7 +311,7 @@ function calculateWalletBalances() {
 }
 
 // ==========================================
-// 10. CURRENCY FORMAT
+// 11. CURRENCY FORMAT
 // ==========================================
 
 function formatCurrency(amount) {
@@ -280,7 +323,7 @@ function formatCurrency(amount) {
 }
 
 // ==========================================
-// 11. UPDATE DASHBOARD BALANCES
+// 12. UPDATE DASHBOARD BALANCES
 // ==========================================
 
 function updateDashboardBalances() {
@@ -294,7 +337,156 @@ function updateDashboardBalances() {
 }
 
 // ==========================================
-// 12. PROCESS TRANSACTION
+// 13. TRANSACTION DESCRIPTION
+// ==========================================
+
+function getTransactionDescription(transaction) {
+  if (transaction.type === "transfer") {
+    const from = transaction.fromWallet === "savings" ? "Savings" : "Spending";
+
+    const to = transaction.toWallet === "savings" ? "Savings" : "Spending";
+
+    return `${from} → ${to}`;
+  }
+
+  if (!transaction.category) {
+    return transaction.type;
+  }
+
+  return (
+    transaction.category.charAt(0).toUpperCase() + transaction.category.slice(1)
+  );
+}
+
+// ==========================================
+// 14. RENDER RECENT TRANSACTIONS
+// ==========================================
+
+function renderRecentTransactions() {
+  recentTransactionsElement.innerHTML = "";
+
+  if (transactions.length === 0) {
+    recentTransactionsElement.innerHTML = `
+      <p class="empty-transactions">No transactions yet.</p>
+    `;
+
+    return;
+  }
+
+  // Display the five latest transactions
+  const recentTransactions = [...transactions].reverse().slice(0, 5);
+
+  recentTransactions.forEach(function (transaction) {
+    const item = document.createElement("div");
+
+    item.className = "transaction-item";
+
+    const isIncome = transaction.type === "income";
+    const isExpense = transaction.type === "expense";
+
+    const iconClass = isIncome
+      ? "income-icon"
+      : isExpense
+        ? "expense-icon"
+        : "transfer-icon";
+
+    const iconSymbol = isIncome ? "+" : isExpense ? "-" : "↔";
+
+    const amountPrefix = isIncome ? "+" : isExpense ? "-" : "";
+
+    const transactionLabel = isIncome
+      ? "Income"
+      : isExpense
+        ? "Expense"
+        : "Transfer";
+
+    const walletLabel =
+      transaction.type === "transfer"
+        ? getTransactionDescription(transaction)
+        : transaction.wallet === "savings"
+          ? "Savings"
+          : "Spending";
+
+    const description = getTransactionDescription(transaction);
+
+    item.innerHTML = `
+      <div class="transaction-info">
+        <div class="transaction-icon ${iconClass}">
+          ${iconSymbol}
+        </div>
+
+        <div>
+          <h4></h4>
+          <p></p>
+        </div>
+      </div>
+
+      <span class="amount ${isIncome ? "income-amount" : isExpense ? "expense-amount" : ""}">
+        ${amountPrefix} ${formatCurrency(transaction.amount)}
+      </span>
+    `;
+
+    item.querySelector("h4").textContent = transaction.note || description;
+
+    item.querySelector("p").textContent =
+      `${transactionLabel} · ${formatTransactionDate(transaction.date)} · ${walletLabel}`;
+
+    recentTransactionsElement.appendChild(item);
+  });
+}
+
+// ==========================================
+// 15. MONTHLY SUMMARY
+// ==========================================
+
+function updateMonthlySummary() {
+  const today = new Date();
+
+  const currentMonth = today.getMonth();
+  const currentYear = today.getFullYear();
+
+  let monthlyIncome = 0;
+  let monthlyExpenses = 0;
+
+  transactions.forEach(function (transaction) {
+    const [year, month] = transaction.date.split("-").map(Number);
+
+    const isCurrentMonth = month - 1 === currentMonth && year === currentYear;
+
+    if (!isCurrentMonth) {
+      return;
+    }
+
+    if (transaction.type === "income") {
+      monthlyIncome += transaction.amount;
+    }
+
+    if (transaction.type === "expense") {
+      monthlyExpenses += transaction.amount;
+    }
+  });
+
+  // Monthly Overview
+  monthlyIncomeElement.textContent = formatCurrency(monthlyIncome);
+  monthlyExpensesElement.textContent = formatCurrency(monthlyExpenses);
+
+  // Summary Cards
+  monthlyIncomeCardElement.textContent = formatCurrency(monthlyIncome);
+  monthlyExpensesCardElement.textContent = formatCurrency(monthlyExpenses);
+}
+
+// ==========================================
+// 16. UPDATE ALL DASHBOARD DATA
+// ==========================================
+
+function updateDashboard() {
+  updateDashboardBalances();
+  renderRecentTransactions();
+  updateMonthlySummary();
+}
+
+// ==========================================
+// 17. PROCESS TRANSACTION
 // ==========================================
 
 function processTransaction(event) {
@@ -308,7 +500,9 @@ function processTransaction(event) {
   const toWalletElement = document.getElementById("toWallet");
 
   const wallet = walletElement ? walletElement.value : null;
+
   const fromWallet = fromWalletElement ? fromWalletElement.value : null;
+
   const toWallet = toWalletElement ? toWalletElement.value : null;
 
   const date = transactionDate.value;
@@ -344,13 +538,11 @@ function processTransaction(event) {
 
   transactions.push(newTransaction);
 
-  // Save transactions to LocalStorage
+  // Save data
   saveTransactions();
 
-  // Recalculate dashboard balances
-  updateDashboardBalances();
-
-  console.table(transactions);
+  // Refresh dashboard
+  updateDashboard();
 
   alert("Transaction saved successfully!");
 
@@ -360,14 +552,11 @@ function processTransaction(event) {
 transactionForm.addEventListener("submit", processTransaction);
 
 // ==========================================
-// 13. APPLICATION INITIALIZATION
+// 18. APPLICATION INITIALIZATION
 // ==========================================
 
-// Load previously saved transactions
 loadTransactions();
 
-// Set today's date as the default date
-transactionDate.value = new Date().toISOString().split("T")[0];
+transactionDate.value = getTodayDate();
 
-// Display balances based on loaded transactions
-updateDashboardBalances();
+updateDashboard();

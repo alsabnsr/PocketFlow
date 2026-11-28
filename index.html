@@ -69,47 +69,25 @@
             <div class="summary-card">
               <div class="card-icon income-icon">↑</div>
               <p>Monthly Income</p>
-              <h3>Rp 200.000</h3>
+              <h3 id="monthlyIncomeCard">Rp 0</h3>
             </div>
 
             <!-- Monthly Expenses -->
             <div class="summary-card">
               <div class="card-icon expense-icon">↓</div>
               <p>Monthly Expenses</p>
-              <h3>Rp 50.000</h3>
+              <h3 id="monthlyExpensesCard">Rp 0</h3>
             </div>
           </div>
 
-          <!-- Dashboard Bottom Section -->
+          <!-- Dashboard Bottom -->
           <div class="dashboard-bottom">
             <!-- Recent Transactions -->
             <div class="dashboard-panel">
               <h3>Recent Transactions</h3>
 
-              <div class="transaction-item">
-                <div class="transaction-info">
-                  <div class="transaction-icon expense-icon">-</div>
-
-                  <div>
-                    <h4>Lunch</h4>
-                    <p>Food · Today</p>
-                  </div>
-                </div>
-
-                <span class="amount expense-amount"> - Rp25.000 </span>
-              </div>
-
-              <div class="transaction-item">
-                <div class="transaction-info">
-                  <div class="transaction-icon income-icon">+</div>
-
-                  <div>
-                    <h4>Weekly Allowance</h4>
-                    <p>Income · Today</p>
-                  </div>
-                </div>
-
-                <span class="amount income-amount"> + Rp200.000 </span>
+              <div id="recentTransactions">
+                <p class="empty-transactions">No transactions yet.</p>
               </div>
             </div>
 
@@ -120,7 +98,7 @@
               <div class="overview-item">
                 <div class="overview-info">
                   <span>Income</span>
-                  <strong>Rp200.000</strong>
+                  <strong id="monthlyIncome">Rp 0</strong>
                 </div>
 
                 <div class="progress-bar">
@@ -131,7 +109,7 @@
               <div class="overview-item">
                 <div class="overview-info">
                   <span>Expenses</span>
-                  <strong>Rp50.000</strong>
+                  <strong id="monthlyExpenses">Rp 0</strong>
                 </div>
 
                 <div class="progress-bar">
