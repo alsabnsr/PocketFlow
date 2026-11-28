@@ -1,13 +1,11 @@
-/* =================================
-   1. GET HTML ELEMENTS
-================================= */
+// ==========================================
+// 1. DOM ELEMENTS
+// ==========================================
 
-// Modal elements
-const openModalButton = document.getElementById("openTransactionModal");
-const closeModalButton = document.getElementById("closeTransactionModal");
+const openModalBtn = document.getElementById("openTransactionModal");
+const closeModalBtn = document.getElementById("closeTransactionModal");
 const transactionModal = document.getElementById("transactionModal");
 
-// Form elements
 const transactionForm = document.getElementById("transactionForm");
 const transactionType = document.getElementById("transactionType");
 const amountInput = document.getElementById("amount");
@@ -15,193 +13,166 @@ const category = document.getElementById("category");
 const categoryGroup = document.getElementById("categoryGroup");
 const walletFields = document.getElementById("walletFields");
 const transactionDate = document.getElementById("transactionDate");
-const noteInput = document.getElementById("note");
+const note = document.getElementById("note");
 
-// Dashboard balance elements
 const totalBalanceElement = document.getElementById("totalBalance");
 const savingsBalanceElement = document.getElementById("savingsBalance");
 const spendingBalanceElement = document.getElementById("spendingBalance");
 
-/* =================================
-   2. TRANSACTION DATA
-================================= */
-
-// Temporary transaction storage
-let transactions = [];
-
-/* =================================
-   3. INITIAL WALLET BALANCES
-================================= */
+// ==========================================
+// 2. INITIAL DATA
+// ==========================================
 
 const initialBalances = {
   savings: 1000000,
   spending: 500000,
 };
 
-/* =================================
-   4. TRANSACTION MODAL
-================================= */
+const STORAGE_KEY = "pocketFlowTransactions";
 
-// Open modal
-openModalButton.addEventListener("click", function () {
+let transactions = [];
+
+// ==========================================
+// 3. LOCALSTORAGE
+// ==========================================
+
+function saveTransactions() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+}
+
+function loadTransactions() {
+  const savedTransactions = localStorage.getItem(STORAGE_KEY);
+
+  if (savedTransactions === null) {
+    transactions = [];
+    return;
+  }
+
+  try {
+    const parsedTransactions = JSON.parse(savedTransactions);
+
+    transactions = Array.isArray(parsedTransactions) ? parsedTransactions : [];
+  } catch (error) {
+    console.error("Gagal membaca data transaksi:", error);
+    transactions = [];
+  }
+}
+
+// ==========================================
+// 4. MODAL
+// ==========================================
+
+function openTransactionModal() {
   transactionModal.classList.add("active");
-});
+}
 
-// Close modal
 function closeTransactionModal() {
   transactionModal.classList.remove("active");
   resetTransactionForm();
 }
 
-// Close button
-closeModalButton.addEventListener("click", closeTransactionModal);
+openModalBtn.addEventListener("click", openTransactionModal);
+closeModalBtn.addEventListener("click", closeTransactionModal);
 
-// Close when clicking outside
 transactionModal.addEventListener("click", function (event) {
   if (event.target === transactionModal) {
     closeTransactionModal();
   }
 });
 
-// Close with Escape key
 document.addEventListener("keydown", function (event) {
   if (event.key === "Escape" && transactionModal.classList.contains("active")) {
     closeTransactionModal();
   }
 });
 
-/* =================================
-   5. CATEGORY DATA
-================================= */
+// ==========================================
+// 5. TRANSACTION CATEGORIES
+// ==========================================
 
 const categories = {
-  income: [
-    { value: "allowance", label: "Weekly Allowance" },
-    { value: "gift", label: "Gift" },
-    { value: "freelance", label: "Freelance" },
-    { value: "other", label: "Other" },
-  ],
+  income: ["Allowance", "Salary", "Bonus", "Other"],
 
   expense: [
-    { value: "food", label: "Food" },
-    { value: "transport", label: "Transportation" },
-    { value: "shopping", label: "Shopping" },
-    { value: "entertainment", label: "Entertainment" },
-    { value: "bills", label: "Bills" },
-    { value: "health", label: "Health" },
-    { value: "emergency", label: "Emergency" },
-    { value: "other", label: "Other" },
+    "Food",
+    "Transport",
+    "Shopping",
+    "Bills",
+    "Entertainment",
+    "Health",
+    "Education",
+    "Other",
   ],
 };
 
-/* =================================
-   6. UPDATE CATEGORY
-================================= */
-
 function updateCategory(type) {
-  // Reset category options
   category.innerHTML = '<option value="">Select category</option>';
 
-  const selectedCategories = categories[type];
-
-  // Hide category for transfer
-  if (!selectedCategories) {
+  if (type === "transfer") {
     categoryGroup.style.display = "none";
     category.required = false;
-
     return;
   }
 
-  // Show category for income and expense
-  categoryGroup.style.display = "flex";
+  categoryGroup.style.display = "block";
   category.required = true;
 
-  // Generate category options
-  selectedCategories.forEach(function (item) {
-    const option = document.createElement("option");
+  if (categories[type]) {
+    categories[type].forEach(function (item) {
+      const option = document.createElement("option");
+      option.value = item.toLowerCase();
+      option.textContent = item;
 
-    option.value = item.value;
-    option.textContent = item.label;
-
-    category.appendChild(option);
-  });
+      category.appendChild(option);
+    });
+  }
 }
 
-/* =================================
-   7. UPDATE WALLET FIELDS
-================================= */
+// ==========================================
+// 6. DYNAMIC WALLET FIELDS
+// ==========================================
 
 function updateWalletFields(type) {
-  const walletOptions = `
-        <option value="">Select wallet</option>
-        <option value="savings">Savings</option>
-        <option value="spending">Spending</option>
+  walletFields.innerHTML = "";
+
+  if (type === "income" || type === "expense") {
+    walletFields.innerHTML = `
+      <div class="form-group">
+        <label for="wallet">Wallet</label>
+
+        <select id="wallet" required>
+          <option value="">Select wallet</option>
+          <option value="savings">Savings</option>
+          <option value="spending">Spending</option>
+        </select>
+      </div>
     `;
-
-  // Income
-  if (type === "income") {
-    walletFields.innerHTML = `
-            <div class="form-group">
-
-                <label for="wallet">Destination Wallet</label>
-
-                <select id="wallet" required>
-                    ${walletOptions}
-                </select>
-
-            </div>
-        `;
   }
 
-  // Expense
-  else if (type === "expense") {
+  if (type === "transfer") {
     walletFields.innerHTML = `
-            <div class="form-group">
+      <div class="form-group">
+        <label for="fromWallet">From Wallet</label>
 
-                <label for="wallet">Source Wallet</label>
+        <select id="fromWallet" required>
+          <option value="">Select source wallet</option>
+          <option value="savings">Savings</option>
+          <option value="spending">Spending</option>
+        </select>
+      </div>
 
-                <select id="wallet" required>
-                    ${walletOptions}
-                </select>
+      <div class="form-group">
+        <label for="toWallet">To Wallet</label>
 
-            </div>
-        `;
-  }
-
-  // Transfer
-  else if (type === "transfer") {
-    walletFields.innerHTML = `
-            <div class="form-group">
-
-                <label for="fromWallet">From Wallet</label>
-
-                <select id="fromWallet" required>
-                    ${walletOptions}
-                </select>
-
-            </div>
-
-            <div class="form-group">
-
-                <label for="toWallet">To Wallet</label>
-
-                <select id="toWallet" required>
-                    ${walletOptions}
-                </select>
-
-            </div>
-        `;
-  }
-
-  // Clear wallet fields
-  else {
-    walletFields.innerHTML = "";
+        <select id="toWallet" required>
+          <option value="">Select destination wallet</option>
+          <option value="savings">Savings</option>
+          <option value="spending">Spending</option>
+        </select>
+      </div>
+    `;
   }
 }
-
-/* =================================
-   8. TRANSACTION TYPE EVENT
-================================= */
 
 transactionType.addEventListener("change", function () {
   const selectedType = transactionType.value;
@@ -210,68 +181,57 @@ transactionType.addEventListener("change", function () {
   updateWalletFields(selectedType);
 });
 
-/* =================================
-   9. RESET TRANSACTION FORM
-================================= */
+// ==========================================
+// 7. FORM RESET
+// ==========================================
 
 function resetTransactionForm() {
   transactionForm.reset();
 
-  categoryGroup.style.display = "flex";
+  category.innerHTML = '<option value="">Select category</option>';
+  categoryGroup.style.display = "block";
   category.required = true;
 
-  category.innerHTML = '<option value="">Select category</option>';
-
   walletFields.innerHTML = "";
+
+  transactionDate.value = new Date().toISOString().split("T")[0];
 }
 
-/* =================================
-   10. VALIDATE TRANSACTION
-================================= */
+// ==========================================
+// 8. TRANSACTION VALIDATION
+// ==========================================
 
-function validateTransaction(type, amount, fromWallet, toWallet) {
-  // Validate amount
+function validateTransaction(type, amount, wallet, fromWallet, toWallet) {
   if (!Number.isFinite(amount) || amount <= 0) {
-    alert("Please enter a valid amount.");
-
+    alert("Amount must be greater than zero.");
     return false;
   }
 
-  // Validate transaction type
   if (!["income", "expense", "transfer"].includes(type)) {
     alert("Please select a valid transaction type.");
-
     return false;
   }
 
-  // Validate category
-  if ((type === "income" || type === "expense") && !category.value) {
-    alert("Please select a category.");
+  if (type === "income" || type === "expense") {
+    if (!category.value) {
+      alert("Please select a category.");
+      return false;
+    }
 
-    return false;
+    if (!wallet) {
+      alert("Please select a wallet.");
+      return false;
+    }
   }
 
-  // Validate wallet for income and expense
-  if (
-    (type === "income" || type === "expense") &&
-    !document.getElementById("wallet")?.value
-  ) {
-    alert("Please select a wallet.");
-
-    return false;
-  }
-
-  // Validate transfer wallets
   if (type === "transfer") {
     if (!fromWallet || !toWallet) {
       alert("Please select both wallets.");
-
       return false;
     }
 
     if (fromWallet === toWallet) {
-      alert("You cannot transfer money to the same wallet.");
-
+      alert("Source and destination wallets must be different.");
       return false;
     }
   }
@@ -279,33 +239,27 @@ function validateTransaction(type, amount, fromWallet, toWallet) {
   return true;
 }
 
-/* =================================
-   11. WALLET BALANCE CALCULATION
-================================= */
+// ==========================================
+// 9. WALLET BALANCE CALCULATION
+// ==========================================
 
 function calculateWalletBalances() {
-  // Start from initial balances
   const balances = {
     savings: initialBalances.savings,
     spending: initialBalances.spending,
   };
 
-  // Calculate every transaction
   transactions.forEach(function (transaction) {
-    // Income increases wallet balance
     if (transaction.type === "income") {
       balances[transaction.wallet] += transaction.amount;
     }
 
-    // Expense decreases wallet balance
-    else if (transaction.type === "expense") {
+    if (transaction.type === "expense") {
       balances[transaction.wallet] -= transaction.amount;
     }
 
-    // Transfer moves money between wallets
-    else if (transaction.type === "transfer") {
+    if (transaction.type === "transfer") {
       balances[transaction.fromWallet] -= transaction.amount;
-
       balances[transaction.toWallet] += transaction.amount;
     }
   });
@@ -313,131 +267,107 @@ function calculateWalletBalances() {
   return balances;
 }
 
-/* =================================
-   12. FORMAT CURRENCY
-================================= */
+// ==========================================
+// 10. CURRENCY FORMAT
+// ==========================================
 
 function formatCurrency(amount) {
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
-
     currency: "IDR",
-
     maximumFractionDigits: 0,
   }).format(amount);
 }
 
-/* =================================
-   13. UPDATE DASHBOARD BALANCES
-================================= */
+// ==========================================
+// 11. UPDATE DASHBOARD BALANCES
+// ==========================================
 
 function updateDashboardBalances() {
   const balances = calculateWalletBalances();
 
   const totalBalance = balances.savings + balances.spending;
 
-  // Update total balance
   totalBalanceElement.textContent = formatCurrency(totalBalance);
-
-  // Update savings balance
   savingsBalanceElement.textContent = formatCurrency(balances.savings);
-
-  // Update spending balance
   spendingBalanceElement.textContent = formatCurrency(balances.spending);
 }
 
-/* =================================
-   14. PROCESS TRANSACTION
-================================= */
+// ==========================================
+// 12. PROCESS TRANSACTION
+// ==========================================
 
 function processTransaction(event) {
   event.preventDefault();
 
-  // Get common form values
   const type = transactionType.value;
-
   const amount = Number(amountInput.value);
+
+  const walletElement = document.getElementById("wallet");
+  const fromWalletElement = document.getElementById("fromWallet");
+  const toWalletElement = document.getElementById("toWallet");
+
+  const wallet = walletElement ? walletElement.value : null;
+  const fromWallet = fromWalletElement ? fromWalletElement.value : null;
+  const toWallet = toWalletElement ? toWalletElement.value : null;
 
   const date = transactionDate.value;
 
-  const note = noteInput.value.trim();
-
-  // Get wallet values
-  let wallet = null;
-
-  let fromWallet = null;
-
-  let toWallet = null;
-
-  if (type === "income" || type === "expense") {
-    wallet = document.getElementById("wallet")?.value;
-  } else if (type === "transfer") {
-    fromWallet = document.getElementById("fromWallet")?.value;
-
-    toWallet = document.getElementById("toWallet")?.value;
-  }
-
-  // Validate date
   if (!date) {
     alert("Please select a transaction date.");
-
     return;
   }
 
-  // Validate transaction
-  if (!validateTransaction(type, amount, fromWallet, toWallet)) {
+  const isValid = validateTransaction(
+    type,
+    amount,
+    wallet,
+    fromWallet,
+    toWallet,
+  );
+
+  if (!isValid) {
     return;
   }
 
-  // Create transaction object
   const newTransaction = {
     id: crypto.randomUUID(),
-
     type: type,
-
     amount: amount,
-
     category: type === "transfer" ? null : category.value,
-
     wallet: wallet,
-
     fromWallet: fromWallet,
-
     toWallet: toWallet,
-
     date: date,
-
-    note: note,
+    note: note.value.trim(),
   };
 
-  // Add transaction to array
   transactions.push(newTransaction);
 
-  // Update dashboard balances
-  updateDashboardBalances();
+  // Save transactions to LocalStorage
+  saveTransactions();
 
-  // Show transaction result
-  console.log("Transaction successfully created:");
+  // Recalculate dashboard balances
+  updateDashboardBalances();
 
   console.table(transactions);
 
-  alert(
-    "Transaction successfully recorded!\n\n" +
-      "Your wallet balances have been updated.",
-  );
+  alert("Transaction saved successfully!");
 
-  // Close modal and reset form
   closeTransactionModal();
 }
 
-/* =================================
-   15. FORM SUBMISSION EVENT
-================================= */
-
 transactionForm.addEventListener("submit", processTransaction);
 
-/* =================================
-   16. INITIALIZE DASHBOARD
-================================= */
+// ==========================================
+// 13. APPLICATION INITIALIZATION
+// ==========================================
 
+// Load previously saved transactions
+loadTransactions();
+
+// Set today's date as the default date
+transactionDate.value = new Date().toISOString().split("T")[0];
+
+// Display balances based on loaded transactions
 updateDashboardBalances();
