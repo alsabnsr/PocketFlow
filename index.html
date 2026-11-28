@@ -44,31 +44,35 @@
           <div class="balance-card">
             <div>
               <p>Total Balance</p>
-              <h2>Rp 1.500.000</h2>
+              <h2 id="totalBalance">Rp 1.500.000</h2>
               <span>Here's your total available money</span>
             </div>
           </div>
 
           <!-- Financial Summary -->
           <div class="summary-grid">
+            <!-- Savings -->
             <div class="summary-card">
               <div class="card-icon savings-icon">S</div>
               <p>Total Savings</p>
-              <h3>Rp 1.000.000</h3>
+              <h3 id="savingsBalance">Rp 1.000.000</h3>
             </div>
 
+            <!-- Spending -->
             <div class="summary-card">
               <div class="card-icon spending-icon">J</div>
               <p>Spending Money</p>
-              <h3>Rp 500.000</h3>
+              <h3 id="spendingBalance">Rp 500.000</h3>
             </div>
 
+            <!-- Monthly Income -->
             <div class="summary-card">
               <div class="card-icon income-icon">↑</div>
               <p>Monthly Income</p>
               <h3>Rp 200.000</h3>
             </div>
 
+            <!-- Monthly Expenses -->
             <div class="summary-card">
               <div class="card-icon expense-icon">↓</div>
               <p>Monthly Expenses</p>
@@ -159,7 +163,7 @@
         <form id="transactionForm">
           <!-- Transaction Type -->
           <div class="form-group">
-            <label for="transactionType"> Transaction Type </label>
+            <label for="transactionType">Transaction Type</label>
 
             <select id="transactionType" required>
               <option value="">Select transaction type</option>
@@ -197,7 +201,7 @@
 
           <!-- Transaction Date -->
           <div class="form-group">
-            <label for="transactionDate"> Transaction Date </label>
+            <label for="transactionDate">Transaction Date</label>
 
             <input type="date" id="transactionDate" required />
           </div>
